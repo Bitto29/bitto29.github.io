@@ -37,11 +37,11 @@ const HTML_OPTIONS = {
 };
 
 function obfuscateInlineScripts(html) {
-  return html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi, (tag, attrs, code) => {
-    if (/\\bsrc\\s*=/i.test(attrs) || !code.trim()) return tag;
+  return html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (tag, attrs, code) => {
+    if (/\bsrc\s*=/i.test(attrs) || !code.trim()) return tag;
 
-    const type = (attrs.match(/\\btype\\s*=\\s*["']?([^"'\\s>]+)/i) || [])[1] || "";
-    const isJavaScript = !type || /^(text|application)\\/(javascript|ecmascript)$|^module$/i.test(type);
+    const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1] || "";
+    const isJavaScript = !type || /^(text|application)\/(javascript|ecmascript)$|^module$/i.test(type);
     if (!isJavaScript) return tag;
 
     const obfuscated = JavaScriptObfuscator.obfuscate(code, JS_OPTIONS).getObfuscatedCode();
