@@ -49,7 +49,7 @@ function obfuscateJavaScript(code, label = "JavaScript") {
   try {
     return JavaScriptObfuscator.obfuscate(code, JS_OPTIONS).getObfuscatedCode();
   } catch (error) {
-    throw new Error(\`Could not obfuscate \${label}: \${error.message}\`);
+    throw new Error(`Could not obfuscate ${label}: ${error.message}`);
   }
 }
 
@@ -78,7 +78,7 @@ async function processFile(source, destination) {
   if (extension === ".css") {
     const css = await readFile(source, "utf8");
     const result = cleanCss.minify(css);
-    if (result.errors.length) throw new Error(\`CSS minification failed for \${path.relative(ROOT, source)}: \${result.errors.join("; ")}\`);
+    if (result.errors.length) throw new Error(`CSS minification failed for ${path.relative(ROOT, source)}: ${result.errors.join("; ")}`);
     await writeFile(destination, result.styles, "utf8");
     return;
   }
