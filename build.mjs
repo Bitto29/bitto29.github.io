@@ -85,9 +85,9 @@ async function processFile(source, destination) {
 
   if ([".html", ".htm"].includes(extension)) {
     const html = await readFile(source, "utf8");
-    const protectedHtml = obfuscateInlineScripts(html);
-    const output = await minifyHtml(protectedHtml, HTML_OPTIONS);
-    await writeFile(destination, output, "utf8");
+    const minifiedHtml = await minifyHtml(html, HTML_OPTIONS);
+    const protectedHtml = obfuscateInlineScripts(minifiedHtml);
+    await writeFile(destination, protectedHtml, "utf8");
     return;
   }
 
