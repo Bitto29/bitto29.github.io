@@ -37,10 +37,6 @@
       --transition-duration: 0.3s;
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
-
     html,
     body {
       overflow-x: hidden;
@@ -67,7 +63,7 @@
       /* min-height lets the hero grow on mobile instead of clipping */
       min-height: 100vh;
       padding-top: 2rem;
-      padding-bottom: 2rem;
+      padding-bottom: 8rem; /* more room below than above lifts the centred content a little */
       display: flex;
       align-items: center;
       position: relative;
@@ -90,6 +86,11 @@
 
     .hero h1 span {
       color: var(--accent-color);
+    }
+
+    /* line break after "Hi, I'm" is only used on phones / tablets */
+    .mobile-br {
+      display: none;
     }
 
     .hero p {
@@ -517,9 +518,17 @@
 
     /* ===== MOBILE-OPTIMIZED STYLES ===== */
     @media (max-width: 768px) {
+      /* no header any more, so the hero starts near the top instead of being
+         stretched to a full screen and centred (that left a big gap above the heading) */
+      .hero {
+        min-height: auto;
+        padding-top: 5rem;
+        padding-bottom: 2.5rem;
+      }
+
       .hero-content {
         flex-direction: column;
-        padding: 60px 0 30px;
+        padding: 0 20px; /* keep the side padding so the left-aligned heading doesn't touch the screen edge */
       }
 
       .hero-text {
@@ -581,10 +590,29 @@
       .hero h1 {
         font-size: 2.2rem;
         line-height: 1.2;
+        text-align: left;
+      }
+
+      .mobile-br {
+        display: inline;
+      }
+
+      /* heading + subtitle share one box that is centred as a whole, with both
+         left-aligned inside it, so "Hi, I'm / Basit Iqbal Bitto" starts exactly
+         where "Web Developer" starts */
+      .hero-intro {
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto;
+      }
+
+      .hero-intro p {
+        text-align: left;
       }
 
       .hero p {
-        font-size: 1.1rem;
+        /* scales down on narrow phones so the subtitle stays on one line */
+        font-size: clamp(0.78rem, calc((100vw - 40px) / 22.5), 1rem);
       }
 
       .branch-lines {
@@ -789,6 +817,48 @@
       }
     }
 
+    /* narrow screens: the support block moves into the footer (see JS) as a compact strip */
+    footer .support-card {
+      max-width: none;
+      margin: -2rem 0 1.4rem; /* cancels the footer's top padding so it runs edge to edge */
+      padding: 1.4rem 1.2rem 1.2rem;
+      background: radial-gradient(ellipse at 50% 0%, rgba(0, 255, 136, 0.1), transparent 70%);
+      border: 0;
+      border-top: 1px solid rgba(0, 255, 136, 0.25);
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    footer .support-card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 0.25rem;
+    }
+
+    footer .support-card p {
+      margin-bottom: 0.9rem;
+      font-size: 0.85rem;
+    }
+
+    footer .support-link {
+      padding: 8px 20px;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      box-shadow: 0 3px 12px rgba(0, 255, 136, 0.25);
+    }
+
+    /* long wording beside the form, short wording in the footer */
+    .support-short {
+      display: none;
+    }
+
+    footer .support-card .support-full {
+      display: none;
+    }
+
+    footer .support-card .support-short {
+      display: inline;
+    }
+
     /* tablets & phones: stack it, contact first, support card underneath */
     @media (max-width: 900px) {
       .contact-layout {
@@ -966,14 +1036,6 @@
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .dot-item,
-      .dot,
-      .dot-label {
-        transition: none;
-      }
-    }
-
   </style>
 </head>
 
@@ -1003,8 +1065,10 @@
     </div>
     <div class="container hero-content">
       <div class="hero-text" data-aos="fade-right">
-        <h1>Hi, I'm <span>Basit Iqbal Bitto</span></h1>
-        <p data-aos="fade-up">Web Developer | AI Enthusiast | Tech Explorer</p>
+        <div class="hero-intro">
+          <h1>Hi, I'm <br class="mobile-br"><span>Basit Iqbal Bitto</span></h1>
+          <p data-aos="fade-up">Web Developer | AI Enthusiast | Tech Explorer</p>
+        </div>
 
         <div class="hero-buttons-container">
           <div class="main-buttons">
@@ -1166,11 +1230,16 @@
       </div>
 
       <aside id="support" class="support-card" data-aos="fade-up">
-        <h2>Enjoying my work?</h2>
-        <p>I build everything solo, from the code to the design. If something I made helped you, a small tip keeps me going.</p>
-        <a href="https://www.supportkori.com/bitto29" class="support-link" target="_blank" rel="noopener">
-          <i class="fas fa-heart"></i> Contribute
-        </a>
+        <div class="support-inner">
+          <h2>Enjoying my work?</h2>
+          <p>
+            <span class="support-full">I build everything solo, from the code to the design. If something I made helped you, a small tip keeps me going.</span>
+            <span class="support-short">Built solo. A small tip keeps me going.</span>
+          </p>
+          <a href="https://www.supportkori.com/bitto29" class="support-link" target="_blank" rel="noopener">
+            <i class="fas fa-heart"></i> Contribute
+          </a>
+        </div>
       </aside>
     </div>
   </section>
@@ -1320,26 +1389,45 @@
         });
     });
 
-    // Smooth scrolling for navigation links
-    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-      anchor.addEventListener("click", function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute("href"));
-        if (!target) return;
-        target.scrollIntoView({ behavior: "smooth" });
-        // Fallback for browsers without "scrollend": check again once the scroll has settled
-        setTimeout(() => {
-          AOS.refresh();
-          revealSection(target);
-        }, 900);
-      });
-    });
-
     // Floating shapes animation
     const shapes = document.querySelectorAll(".floating-shapes div");
     shapes.forEach((shape, index) => {
       shape.style.animation = `float ${20 + index * 2}s infinite`;
     });
+
+    // ===== SUPPORT BLOCK: beside the form on wide screens, in the footer on narrow ones =====
+    const supportCard = document.getElementById('support');
+    const contactLayout = document.querySelector('.contact-layout');
+    const siteFooter = document.querySelector('footer');
+    const narrowScreen = window.matchMedia('(max-width: 900px)');
+
+    const supportInner = supportCard.querySelector('.support-inner');
+
+    function placeSupportCard() {
+      if (narrowScreen.matches) {
+        // footer version: the strip itself (gradient + top line) stays still,
+        // only the text and button slide up
+        if (supportCard.parentElement !== siteFooter) siteFooter.prepend(supportCard);
+        supportCard.removeAttribute('data-aos');
+        if (!supportInner.hasAttribute('data-aos')) {
+          supportInner.setAttribute('data-aos', 'fade-up');
+          revealObserver.observe(supportInner);
+        }
+      } else {
+        // wide version: the whole card slides up as one piece
+        if (supportCard.parentElement !== contactLayout) contactLayout.appendChild(supportCard);
+        supportInner.removeAttribute('data-aos');
+        if (!supportCard.hasAttribute('data-aos')) {
+          supportCard.setAttribute('data-aos', 'fade-up');
+          revealObserver.observe(supportCard);
+        }
+      }
+      AOS.refreshHard();
+    }
+
+    if (narrowScreen.addEventListener) narrowScreen.addEventListener('change', placeSupportCard);
+    else narrowScreen.addListener(placeSupportCard); // older Safari
+    placeSupportCard();
 
     // ===== SIDE DOT NAV: highlight the section you're in =====
     const navSections = ['home', 'skills', 'projects', 'contact']
@@ -1347,6 +1435,7 @@
     const dotItems = document.querySelectorAll('.dot-item');
     let activeId = null;
     let ticking = false;
+    let lockedId = null;
 
     function setActive(id) {
       if (id === activeId) return;
@@ -1361,6 +1450,11 @@
 
     function updateActiveSection() {
       ticking = false;
+      // while a nav-click scroll is running, keep the bubble on the section you chose
+      if (lockedId) {
+        setActive(lockedId);
+        return;
+      }
       let current = navSections[0].id;
       navSections.forEach((sec) => {
         if (sec.getBoundingClientRect().top <= window.innerHeight * 0.4) current = sec.id;
@@ -1383,6 +1477,91 @@
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('load', updateActiveSection);
     updateActiveSection();
+
+    // ===== SMOOTH SCROLL TO SECTIONS =====
+    // Driven by JS (requestAnimationFrame) instead of the browser's built-in
+    // smooth scrolling, so it looks the same on every browser and device
+    // (older iOS Safari, Android WebViews, etc. don't all support the native one).
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let scrollRaf = null;
+
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    function maxScrollY() {
+      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
+    // measured live, so it stays right if the layout shifts or the mobile address bar resizes mid-scroll
+    function targetY(el) {
+      return Math.min(Math.max(0, el.getBoundingClientRect().top + window.scrollY), maxScrollY());
+    }
+
+    function stopScrollAnimation() {
+      if (scrollRaf !== null) {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = null;
+      }
+      if (lockedId !== null) {
+        lockedId = null;
+        updateActiveSection();
+      }
+    }
+
+    function finishScroll(el) {
+      scrollRaf = null;
+      lockedId = null;
+      updateActiveSection();
+      AOS.refresh();
+      revealSection(el);
+    }
+
+    function smoothScrollTo(el) {
+      stopScrollAnimation();
+      const startY = window.scrollY;
+      const distance = Math.abs(targetY(el) - startY);
+
+      if (distance < 2) {
+        window.scrollTo(0, targetY(el));
+        finishScroll(el);
+        return;
+      }
+
+      // Windows often reports "reduce motion" (animation effects off, battery saver, low-spec
+      // mode) even for people who don't want that, so instead of jumping instantly we play a
+      // shorter, gentler glide when it's on.
+      const duration = reduceMotion.matches
+        ? Math.min(450, Math.max(250, distance * 0.2))
+        : Math.min(1200, Math.max(500, distance * 0.45));
+      const startTime = performance.now();
+      lockedId = el.id;
+      setActive(el.id);
+
+      function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        window.scrollTo(0, startY + (targetY(el) - startY) * easeInOutCubic(t));
+        if (t < 1) {
+          scrollRaf = requestAnimationFrame(step);
+        } else {
+          finishScroll(el);
+        }
+      }
+      scrollRaf = requestAnimationFrame(step);
+    }
+
+    // if the person grabs the page (wheel, touch, keys, scrollbar), stop animating and let them take over
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((evt) => {
+      window.addEventListener(evt, stopScrollAnimation, { passive: true });
+    });
+
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener('click', (e) => {
+        const id = anchor.getAttribute('href').slice(1);
+        const target = id ? document.getElementById(id) : null;
+        if (!target) return;
+        e.preventDefault();
+        smoothScrollTo(target);
+      });
+    });
 
     // ===== BRANCH ANIMATION =====
     const hireMeBtn = document.getElementById('hireMeBtn');
