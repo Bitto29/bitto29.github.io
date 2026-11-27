@@ -31,11 +31,10 @@
       --text-color: #ffffff;
       /* FIX: these three variables were used throughout the CSS but never
          defined, so the rules referencing them silently did nothing
-         (no success/error tint on form status, no hamburger hover transition) */
+         (no success/error tint on form status) */
       --success-bg: rgba(0, 255, 136, 0.12);
       --error-bg: rgba(255, 107, 107, 0.12);
       --transition-duration: 0.3s;
-      --nav-height: 70px;
     }
 
     html {
@@ -63,106 +62,11 @@
       padding: 0 20px;
     }
 
-    /* FIX: nav is fixed, so every section needs scroll-margin-top or its
-       top gets tucked under the nav bar when jumped to via anchor links,
-       especially noticeable on mobile where the nav bar is relatively bigger */
-    section {
-      scroll-margin-top: var(--nav-height);
-    }
-
-    /* Navigation */
-    nav {
-      background-color: var(--secondary-color);
-      padding: 1rem 0;
-      position: fixed;
-      width: 100%;
-      top: 0;
-      z-index: 1000;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-    }
-
-    .nav-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .logo img {
-      height: 40px;
-      width: auto;
-      transition: transform 0.3s ease;
-      border-radius: 50%;
-    }
-
-    .logo img:hover {
-      transform: scale(1.1);
-    }
-
-    @media (max-width: 768px) {
-      .logo img {
-        height: 30px;
-      }
-    }
-
-    /* Hamburger Menu */
-    .hamburger {
-      display: none;
-      background: none;
-      border: none;
-      color: var(--text-color);
-      font-size: 1.5rem;
-      cursor: pointer;
-      margin-left: auto;
-      transition: transform var(--transition-duration);
-    }
-
-    @media (max-width: 768px) {
-      .hamburger {
-        display: block;
-      }
-
-      .hamburger:hover {
-        transform: scale(1.1);
-      }
-
-      .nav-links {
-        position: absolute;
-        top: 100%;
-        right: 0;
-        background-color: var(--secondary-color);
-        flex-direction: column;
-        padding: 1rem;
-        display: none;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-        width: 250px;
-        border-bottom-left-radius: 13px;
-      }
-
-      .nav-links.active {
-        display: flex;
-      }
-
-      .nav-links a {
-        color: var(--text-color);
-        text-decoration: none;
-        padding: 0.5rem 1rem;
-        transition: color 0.3s;
-      }
-
-      .nav-links a:hover {
-        color: var(--accent-color);
-        background-color: var(--primary-color);
-      }
-    }
-
     /* Hero Section */
     .hero {
-      /* FIX: height:100vh clipped content on mobile once the stacked
-         buttons + platform links made the column taller than the viewport.
-         min-height lets it grow instead of clipping. Padding accounts for
-         the fixed nav bar so the hero content never starts underneath it. */
+      /* min-height lets the hero grow on mobile instead of clipping */
       min-height: 100vh;
-      padding-top: calc(var(--nav-height) + 1.5rem);
+      padding-top: 2rem;
       padding-bottom: 2rem;
       display: flex;
       align-items: center;
@@ -402,6 +306,13 @@
       font-size: 1rem;
     }
 
+    /* message box: drag-resize up and down only, never sideways */
+    textarea {
+      display: block;
+      resize: vertical;
+      max-width: 100%;
+    }
+
     /* Footer */
     footer {
       text-align: center;
@@ -427,18 +338,9 @@
     }
 
     @media (max-width: 768px) {
-      .nav-links {
-        display: none;
-      }
-
       .hero h1 {
         font-size: 2.5rem;
       }
-    }
-
-    #oi {
-      color: white;
-      margin-right: 2rem;
     }
 
     /* FIX: this was `color: black`, which is nearly invisible against the
@@ -648,7 +550,7 @@
         justify-content: center;
       }
 
-      /* All three main buttons share one fixed width, sized to fit the
+      /* All main buttons share one fixed width, sized to fit the
          longest label ("View my CV & Certificates") on one line, so they
          line up evenly instead of each hugging its own text. */
       .main-buttons .cta-btn {
@@ -791,26 +693,305 @@
       visibility: hidden;
       transition: opacity 0.4s ease, visibility 0.4s;
     }
+
+    /* ===== CONTACT SECTION LAYOUT ===== */
+    /* desktop: contact stuff on the left, support card in the right-hand space */
+    .contact-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      column-gap: 4rem;
+      align-items: center;
+    }
+
+    .contact-main {
+      min-width: 0;
+    }
+
+    .contact-info h2 {
+      padding-bottom: 0.8rem;
+    }
+
+    .contact-info p {
+      color: rgba(255, 255, 255, 0.75);
+      max-width: 420px;
+      margin-bottom: 2rem;
+    }
+
+    .contact-main .contact-form {
+      width: 100%;
+      max-width: none;
+    }
+
+    /* ===== SUPPORT CARD (Contribute) ===== */
+    .support-card {
+      width: 100%;
+      padding: 3rem 2rem;
+      text-align: center;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(0, 255, 136, 0.12), transparent 70%),
+        var(--primary-color);
+      border: 1px solid rgba(0, 255, 136, 0.25);
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .support-card h2 {
+      font-size: 1.7rem;
+      padding-bottom: 0;
+      margin-bottom: 0.7rem;
+    }
+
+    .support-card p {
+      max-width: 520px;
+      margin: 0 auto 1.8rem;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .support-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-color) 0%, #00d572 100%);
+      color: var(--primary-color);
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.2;
+      box-shadow: 0 4px 18px rgba(0, 255, 136, 0.3);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    }
+
+    .support-link i {
+      font-size: 0.95rem;
+    }
+
+    .support-link:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow: 0 8px 24px rgba(0, 255, 136, 0.45);
+    }
+
+    .support-link:active {
+      transform: translateY(0);
+    }
+
+    .support-link:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    /* keep the card / form clear of the side dot navigation on mid-size screens */
+    @media (min-width: 769px) and (max-width: 1279px) {
+      .contact-layout {
+        padding-right: 44px;
+      }
+    }
+
+    /* tablets & phones: stack it, contact first, support card underneath */
+    @media (max-width: 900px) {
+      .contact-layout {
+        grid-template-columns: 1fr;
+        row-gap: 2.5rem;
+      }
+
+      .support-card {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .contact {
+        padding: 4rem 0;
+      }
+
+      .support-card {
+        padding: 2.2rem 1.4rem;
+      }
+
+      .support-card h2 {
+        font-size: 1.45rem;
+      }
+    }
+
+    /* ===== SIDE DOT NAVIGATION (glass) ===== */
+    .dot-nav {
+      --dn: 46px;      /* height of one row = width of the closed dot column */
+      --dot: 20px;     /* dot size */
+      --line: 4px;     /* connecting line thickness */
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    /* the glass line that connects the dots */
+    .dot-nav::before {
+      content: "";
+      position: absolute;
+      top: calc(var(--dn) / 2);
+      bottom: calc(var(--dn) / 2);
+      right: calc(var(--dn) / 2 - var(--line) / 2);
+      width: var(--line);
+      border-radius: var(--line);
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.15), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+
+    .dot-item {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: var(--dn);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      color: var(--text-color);
+      text-decoration: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .dot-label {
+      max-width: 0;
+      padding: 2px 0 0 0; /* 2px top nudges the text down ~1px so it sits optically centred */
+      overflow: hidden;
+      white-space: nowrap;
+      opacity: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      transition: max-width 0.45s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.45s cubic-bezier(0.4, 0, 0.2, 1), padding-right 0.45s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+    }
+
+    .dot-wrap {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      width: calc(var(--dn) - 2px);
+      height: calc(var(--dn) - 2px);
+    }
+
+    .dot {
+      width: var(--dot);
+      height: var(--dot);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 2px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    /* glass bubble: the current section */
+    .dot-item.active {
+      background: rgba(20, 20, 20, 0.4);
+      border-color: rgba(0, 255, 136, 0.4);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+
+    .dot-item.active .dot-label {
+      max-width: 120px;
+      /* equal breathing room: left edge of the bubble and gap before the dot */
+      padding-left: calc((var(--dn) - var(--dot)) / 2 + 2px);
+      padding-right: 6px;
+      opacity: 1;
+    }
+
+    .dot-item.active .dot {
+      transform: scale(1.2);
+      background: var(--accent-color);
+      border-color: rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+    }
+
+    /* hover preview: mouse only. On touch screens :hover sticks after a tap,
+       which left the old bubble open next to the new one. */
+    @media (hover: hover) and (pointer: fine) {
+      .dot-item:hover {
+        background: rgba(20, 20, 20, 0.4);
+        border-color: rgba(255, 255, 255, 0.25);
+        -webkit-backdrop-filter: blur(14px) saturate(160%);
+        backdrop-filter: blur(14px) saturate(160%);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+      }
+
+      .dot-item:hover .dot-label {
+        max-width: 120px;
+        padding-left: calc((var(--dn) - var(--dot)) / 2 + 2px);
+        padding-right: 6px;
+        opacity: 1;
+      }
+
+      .dot-item:hover .dot {
+        transform: scale(1.15);
+      }
+
+      .dot-item.active:hover .dot {
+        transform: scale(1.2);
+      }
+    }
+
+    /* keyboard focus */
+    .dot-item:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    /* slightly smaller on tablets / phones so it stays out of the content's way */
+    @media (max-width: 1100px) {
+      .dot-nav {
+        --dn: 38px;
+        --dot: 18px;
+        right: 4px;
+        gap: 5px;
+      }
+
+      .dot-label {
+        font-size: 0.9rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dot-item,
+      .dot,
+      .dot-label {
+        transition: none;
+      }
+    }
+
   </style>
 </head>
 
 <body>
-  <!-- Navigation -->
-  <nav data-aos="fade-down">
-    <div class="container nav-content">
-      <div class="logo">
-        <img src="blogo.png" alt="Basit Iqbal Bitto Logo" />
-      </div>
-      <button class="hamburger">
-        <i class="fas fa-bars"></i>
-      </button>
-      <div class="nav-links">
-        <a id="oi" href="#home">Home</a>
-        <a id="oi" href="#skills">Skills</a>
-        <a id="oi" href="#projects">Projects</a>
-        <a id="oi" href="#contact">Contact</a>
-      </div>
-    </div>
+  <!-- Side dot navigation -->
+  <nav class="dot-nav" aria-label="Sections">
+    <a class="dot-item" href="#home" data-section="home" aria-label="Home">
+      <span class="dot-label">Home</span><span class="dot-wrap"><span class="dot"></span></span>
+    </a>
+    <a class="dot-item" href="#skills" data-section="skills" aria-label="Skills">
+      <span class="dot-label">Skills</span><span class="dot-wrap"><span class="dot"></span></span>
+    </a>
+    <a class="dot-item" href="#projects" data-section="projects" aria-label="Projects">
+      <span class="dot-label">Projects</span><span class="dot-wrap"><span class="dot"></span></span>
+    </a>
+    <a class="dot-item" href="#contact" data-section="contact" aria-label="Contact">
+      <span class="dot-label">Contact</span><span class="dot-wrap"><span class="dot"></span></span>
+    </a>
   </nav>
 
   <!-- Hero Section -->
@@ -830,14 +1011,6 @@
             <div data-aos="zoom-in">
               <a href="https://bitto29.github.io/cv1">
                 <button class="cta-btn">View my CV & Certificates</button>
-              </a>
-            </div>
-
-            <div data-aos="zoom-in">
-              <a href="https://www.supportkori.com/bitto29" target="_blank">
-                <button class="cta-btn support-btn">
-                  <i class="fas fa-heart"></i> Contribute
-                </button>
               </a>
             </div>
 
@@ -970,21 +1143,35 @@
 
   <!-- Contact Section -->
   <section id="contact" class="contact">
-    <div class="container">
-      <h2 data-aos="fade-up">Get In Touch</h2>
-      <form id="contact-form" class="contact-form" data-aos="fade-up">
-        <div class="form-group">
-          <input type="text" name="from_name" id="name" placeholder="Your Name" required />
+    <div class="container contact-layout">
+      <div class="contact-main">
+        <div class="contact-info" data-aos="fade-up">
+          <h2>Get In Touch</h2>
+          <p>Have a project or an idea in mind? Send me a message and I'll get back to you.</p>
         </div>
-        <div class="form-group">
-          <input type="email" name="from_email" id="email" placeholder="Your Email" required />
-        </div>
-        <div class="form-group">
-          <textarea name="message" id="message" placeholder="Your Message" rows="5" required></textarea>
-        </div>
-        <button type="submit" id="submit-btn" class="cta-btn">Send Message</button>
-        <div id="form-status" class="form-status" style="display: none;"></div>
-      </form>
+
+        <form id="contact-form" class="contact-form" data-aos="fade-up">
+          <div class="form-group">
+            <input type="text" name="from_name" id="name" placeholder="Your Name" required />
+          </div>
+          <div class="form-group">
+            <input type="email" name="from_email" id="email" placeholder="Your Email" required />
+          </div>
+          <div class="form-group">
+            <textarea name="message" id="message" placeholder="Your Message" rows="5" required></textarea>
+          </div>
+          <button type="submit" id="submit-btn" class="cta-btn">Send Message</button>
+          <div id="form-status" class="form-status" style="display: none;"></div>
+        </form>
+      </div>
+
+      <aside id="support" class="support-card" data-aos="fade-up">
+        <h2>Enjoying my work?</h2>
+        <p>I build everything solo, from the code to the design. If something I made helped you, a small tip keeps me going.</p>
+        <a href="https://www.supportkori.com/bitto29" class="support-link" target="_blank" rel="noopener">
+          <i class="fas fa-heart"></i> Contribute
+        </a>
+      </aside>
     </div>
   </section>
 
@@ -1005,7 +1192,40 @@
 
   <script>
     // Initialize AOS (called once)
-    AOS.init({ duration: 1000, once: true });
+    AOS.init({ duration: 800, once: true, offset: 40 });
+
+    // ---------- RELIABLE REVEAL (fixes late / missing animations) ----------
+    // AOS works out trigger points from scroll events and positions it
+    // measured at load. Jumping straight to a section from the nav (fast
+    // smooth scroll, layout shifting while images/fonts load) can leave
+    // those numbers stale, so elements stay hidden or animate late.
+    // IntersectionObserver doesn't depend on scroll events or cached
+    // positions, so it acts as the safety net: whenever an element is
+    // actually on screen, it is revealed.
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('aos-animate');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('[data-aos]').forEach((el) => revealObserver.observe(el));
+
+    // Re-measure everything once all images and fonts have loaded
+    window.addEventListener('load', () => AOS.refreshHard());
+    window.addEventListener('resize', () => AOS.refresh());
+
+    // After a nav jump finishes, make sure everything in that section is shown
+    function revealSection(section) {
+      section.querySelectorAll('[data-aos]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) {
+          el.classList.add('aos-animate');
+        }
+      });
+    }
 
     // ---------- EMAILJS CONFIG ----------
     (function () {
@@ -1104,9 +1324,14 @@
     document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
       anchor.addEventListener("click", function (e) {
         e.preventDefault();
-        document.querySelector(this.getAttribute("href")).scrollIntoView({
-          behavior: "smooth",
-        });
+        const target = document.querySelector(this.getAttribute("href"));
+        if (!target) return;
+        target.scrollIntoView({ behavior: "smooth" });
+        // Fallback for browsers without "scrollend": check again once the scroll has settled
+        setTimeout(() => {
+          AOS.refresh();
+          revealSection(target);
+        }, 900);
       });
     });
 
@@ -1116,25 +1341,48 @@
       shape.style.animation = `float ${20 + index * 2}s infinite`;
     });
 
-    // Mobile Menu Toggle
-    const hamburger = document.querySelector(".hamburger");
-    const navLinks = document.querySelector(".nav-links");
+    // ===== SIDE DOT NAV: highlight the section you're in =====
+    const navSections = ['home', 'skills', 'projects', 'contact']
+      .map((id) => document.getElementById(id));
+    const dotItems = document.querySelectorAll('.dot-item');
+    let activeId = null;
+    let ticking = false;
 
-    hamburger.addEventListener("click", () => {
-      navLinks.classList.toggle("active");
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!hamburger.contains(e.target) && !navLinks.contains(e.target)) {
-        navLinks.classList.remove("active");
-      }
-    });
-
-    document.querySelectorAll(".nav-links a").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("active");
+    function setActive(id) {
+      if (id === activeId) return;
+      activeId = id;
+      dotItems.forEach((item) => {
+        const isActive = item.dataset.section === id;
+        item.classList.toggle('active', isActive);
+        if (isActive) item.setAttribute('aria-current', 'true');
+        else item.removeAttribute('aria-current');
       });
-    });
+    }
+
+    function updateActiveSection() {
+      ticking = false;
+      let current = navSections[0].id;
+      navSections.forEach((sec) => {
+        if (sec.getBoundingClientRect().top <= window.innerHeight * 0.4) current = sec.id;
+      });
+      // at the very bottom of the page, Contact is the one you're in
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        current = 'contact';
+      }
+      setActive(current);
+    }
+
+    function onScrollOrResize() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateActiveSection);
+      }
+    }
+
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize);
+    window.addEventListener('load', updateActiveSection);
+    updateActiveSection();
 
     // ===== BRANCH ANIMATION =====
     const hireMeBtn = document.getElementById('hireMeBtn');
