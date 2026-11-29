@@ -7,7 +7,7 @@
     // Hides the hero heading and side nav until the intro animation takes over.
     // Safety net: if anything goes wrong they appear after 8 seconds regardless.
     document.documentElement.classList.add('intro-pending');
-    setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 8000);
+    setTimeout(function () { document.documentElement.classList.remove('intro-pending'); window.__introTimedOut = true; }, 8000);
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta property="og:url" content="https://bitto29.github.io/" />
@@ -1194,30 +1194,6 @@
       to { transform: scale(1.5); opacity: 0; }
     }
 
-    /* browsers keep pages silent until a first tap, so offer it during the intro */
-    .intro-sound {
-      position: fixed;
-      left: 14px;
-      bottom: 14px;
-      z-index: 1200;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(20, 20, 20, 0.55);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
-      color: #ffffff;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.4s ease;
-    }
-
-    .intro-sound.hide {
-      opacity: 0;
-      pointer-events: none;
-    }
-
     /* ===== GLOW + FOG TRAIL: the dot glows while it moves and leaves a soft green mist behind it ===== */
     /* the tail: a short, soft, smoky glow that stays close behind a moving dot, like a small fireball */
     .dot-tail {
@@ -1470,8 +1446,20 @@
   <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
 
   <script>
-    // Initialize AOS (called once)
-    AOS.init({ duration: 800, once: true, offset: 40 });
+    // Initialize AOS (called once). If the library did not load (blocked / slow CDN) the page must still
+    // work: drop the scroll-in attributes so nothing stays hidden, and carry on without it.
+    const aosOK = typeof window.AOS !== 'undefined';
+    if (aosOK) {
+      AOS.init({ duration: 800, once: true, offset: 40 });
+    } else {
+      document.querySelectorAll('[data-aos]').forEach((el) => el.removeAttribute('data-aos'));
+    }
+
+    function refreshAOS(hard) {
+      if (!aosOK) return;
+      if (hard) AOS.refreshHard();
+      else AOS.refresh();
+    }
 
     // ---------- RELIABLE REVEAL (fixes late / missing animations) ----------
     // AOS works out trigger points from scroll events and positions it
@@ -1493,8 +1481,8 @@
     document.querySelectorAll('[data-aos]').forEach((el) => revealObserver.observe(el));
 
     // Re-measure everything once all images and fonts have loaded
-    window.addEventListener('load', () => AOS.refreshHard());
-    window.addEventListener('resize', () => AOS.refresh());
+    window.addEventListener('load', () => refreshAOS(true));
+    window.addEventListener('resize', () => refreshAOS(false));
 
     // After a nav jump finishes, make sure everything in that section is shown
     function revealSection(section) {
@@ -1507,9 +1495,9 @@
     }
 
     // ---------- EMAILJS CONFIG ----------
-    (function () {
+    if (typeof window.emailjs !== 'undefined') {
       emailjs.init("aWznEn01tnTepuxsA");
-    })();
+    }
 
     const contactForm = document.getElementById('contact-form');
     const submitBtn = document.getElementById('submit-btn');
@@ -1578,6 +1566,12 @@
       const serviceID = 'service_hn230tk';
       const templateID = 'template_2j2xutl';
 
+      if (typeof window.emailjs === 'undefined') {
+        showStatusMessage("⚠️ The mail service didn't load. Please check your connection and reload the page, then try again.", "error");
+        resetButtonToDefault();
+        return;
+      }
+
       emailjs.sendForm(serviceID, templateID, this)
         .then(() => {
           contactForm.reset();
@@ -1619,7 +1613,7 @@
         // only the text and button slide up
         if (supportCard.parentElement !== siteFooter) siteFooter.prepend(supportCard);
         supportCard.removeAttribute('data-aos');
-        if (!supportInner.hasAttribute('data-aos')) {
+        if (aosOK && !supportInner.hasAttribute('data-aos')) {
           supportInner.setAttribute('data-aos', 'fade-up');
           revealObserver.observe(supportInner);
         }
@@ -1627,12 +1621,12 @@
         // wide version: the whole card slides up as one piece
         if (supportCard.parentElement !== contactLayout) contactLayout.appendChild(supportCard);
         supportInner.removeAttribute('data-aos');
-        if (!supportCard.hasAttribute('data-aos')) {
+        if (aosOK && !supportCard.hasAttribute('data-aos')) {
           supportCard.setAttribute('data-aos', 'fade-up');
           revealObserver.observe(supportCard);
         }
       }
-      AOS.refreshHard();
+      refreshAOS(true);
     }
 
     if (narrowScreen.addEventListener) narrowScreen.addEventListener('change', placeSupportCard);
@@ -1674,6 +1668,18 @@
 
       function frame(now) {
         rafId = requestAnimationFrame(frame);
+        try {
+          draw(now);
+        } catch (err) { // the tail is only decoration: if it ever fails, switch it off quietly
+          console.error('Tail effect stopped:', err);
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+          target = null;
+          els.forEach((e) => { e.style.opacity = '0'; });
+        }
+      }
+
+      function draw(now) {
         let x = lastX;
         let y = lastY;
         let size = 18;
@@ -1906,7 +1912,7 @@
       scrollRaf = null;
       lockedId = null;
       updateActiveSection();
-      AOS.refresh();
+      refreshAOS(false);
       revealSection(el);
     }
 
@@ -1993,6 +1999,47 @@
     // ===== INTRO: a glass dot falls in, writes the text, brings the buttons + photo, then draws the side nav =====
     (function () {
       const root = document.documentElement;
+
+      // if anything in the intro goes wrong, show the page normally instead of leaving parts of it hidden
+      function rescue() {
+        root.classList.remove('intro-pending');
+        document.querySelectorAll('.ch').forEach((c) => c.classList.add('on'));
+        document.querySelectorAll('.intro-dot, .intro-ring').forEach((e) => e.remove());
+        const picEl = document.querySelector('.profile-picture');
+        if (picEl) {
+          picEl.style.opacity = '';
+          picEl.style.transform = '';
+          picEl.style.transition = '';
+        }
+        document.querySelectorAll('.main-buttons > div').forEach((w) => {
+          w.style.clipPath = '';
+          w.style.opacity = '';
+          w.style.transition = '';
+          const b = w.querySelector('button');
+          if (b) {
+            b.style.transform = '';
+            b.style.transition = '';
+          }
+        });
+        document.querySelectorAll('.dot-item').forEach((i) => i.classList.remove('pending', 'snap'));
+        const navEl2 = document.querySelector('.dot-nav');
+        if (navEl2) {
+          navEl2.classList.remove('building', 'settling');
+          navEl2.style.removeProperty('--grow');
+        }
+        Tail.release();
+        introRunning = false;
+        activeId = null;
+        updateActiveSection();
+      }
+
+      // the safety timer already showed the page (very slow load): don't start an intro on top of it
+      if (window.__introTimedOut) {
+        rescue();
+        return;
+      }
+
+      try {
       const h1 = document.querySelector('.hero h1');
       const sub = document.querySelector('.hero-intro p');
       const heroText = document.querySelector('.hero-text');
@@ -2240,12 +2287,16 @@
 
       function tween(ms, fn) {
         const total = ms * PACE;
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
           const t0 = performance.now();
           (function frame(now) {
             if (skipped) return resolve();
             const t = Math.min(1, (now - t0) / total);
-            fn(t);
+            try {
+              fn(t);
+            } catch (err) {
+              return reject(err);
+            }
             if (t < 1) requestAnimationFrame(frame);
             else resolve();
           })(t0);
@@ -2286,7 +2337,7 @@
 
       // ---------- 1. falls from the top of the screen and bounces to rest ----------
       function fall() {
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
           const g = 1500 / (PACE * PACE); // px/s²
           let y = -size - 10;
           let v = 0;
@@ -2294,6 +2345,7 @@
           let last = performance.now();
           (function frame(now) {
             if (skipped) return resolve();
+            try {
             const dt = Math.min(0.032, (now - last) / 1000);
             last = now;
             const target = landPos(); // measured live, in case the layout is still settling
@@ -2312,6 +2364,9 @@
             squash = Math.max(0, squash - (dt * 6) / PACE);
             place(target.x, y, 1 + 0.28 * squash, 1 - 0.28 * squash, 0);
             requestAnimationFrame(frame);
+            } catch (err) {
+              reject(err);
+            }
           })(last);
         });
       }
@@ -2432,6 +2487,7 @@
       // If it was cut short (scroll, tap, key) the dot stops and everything that has not appeared yet
       // eases in, one thing after another, instead of snapping into place.
       function finish() {
+        clearTimeout(watchdog);
         const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
 
         // the dot (and any ring) fades away; at a normal ending it sits on the highlight, so this is a cross-fade
@@ -2494,10 +2550,7 @@
         activeId = null;
         updateActiveSection();
         SKIP_EVENTS.forEach((evt) => window.removeEventListener(evt, skipIntro));
-        if (soundBtn) {
-          soundBtn.classList.add('hide');
-          setTimeout(() => soundBtn.remove(), 500);
-        }
+        UNLOCK_EVENTS.forEach((evt) => window.removeEventListener(evt, unlockSound, true));
 
         // once the fades are done, remove the temporary inline styles so the page is exactly as normal
         setTimeout(() => {
@@ -2519,30 +2572,31 @@
         }, 1900);
       }
 
-      // ---------- "Tap for sound": browsers keep pages silent until the visitor taps or clicks once ----------
-      let soundBtn = null;
-      if (!Sound.running()) {
-        soundBtn = document.createElement('button');
-        soundBtn.type = 'button';
-        soundBtn.className = 'intro-sound';
-        soundBtn.textContent = '\uD83D\uDD08 Tap for sound';
-        soundBtn.addEventListener('click', () => {
-          Sound.unlock();
-          soundBtn.classList.add('hide');
-          setTimeout(() => soundBtn.remove(), 500);
-        });
-        document.body.appendChild(soundBtn);
+      // ---------- sound ----------
+      // The sound simply plays. Browsers keep every page silent until the visitor has tapped, clicked or pressed
+      // a key at least once (no website can override that), so if it is still blocked, the very first tap, click
+      // or key press anywhere on the page switches it on. Those do NOT skip the intro, only scrolling does.
+      const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'mousedown', 'click', 'keydown'];
+      function unlockSound() {
+        Sound.unlock();
       }
+      UNLOCK_EVENTS.forEach((evt) => window.addEventListener(evt, unlockSound, true));
+      Sound.unlock(); // starts straight away if the browser already allows it
 
-      // touching, scrolling or pressing a key skips straight to the finished state
-      const SKIP_EVENTS = ['wheel', 'touchstart', 'keydown', 'mousedown', 'scroll'];
-      function skipIntro(e) {
-        if (e && e.target && e.target.closest && e.target.closest('.intro-sound')) return; // the sound button doesn't skip
+      // scrolling (mouse wheel, touchpad, swipe, scroll keys) skips straight to the finished state
+      const SKIP_EVENTS = ['wheel', 'scroll'];
+      function skipIntro() {
         if (skipped) return;
         skipped = true;
         Array.from(waiters).forEach((done) => done());
       }
       SKIP_EVENTS.forEach((evt) => window.addEventListener(evt, skipIntro, { passive: true }));
+
+      const watchdog = setTimeout(() => {
+        console.warn('Intro took too long, showing the page normally.');
+        skipped = true;
+        rescue();
+      }, 40000);
 
       (async function run() {
         await wait(250);
@@ -2564,7 +2618,14 @@
           await buildNav();
         }
         finish();
-      })();
+      })().catch((err) => {
+        console.error('Intro failed, showing the page normally:', err);
+        rescue();
+      });
+      } catch (err) {
+        console.error('Intro failed, showing the page normally:', err);
+        rescue();
+      }
     })();
   </script>
 
@@ -2602,5 +2663,5 @@
     })();
   </script>
 </body>
-
-</html> 
+  
+</html>
