@@ -3,6 +3,12 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // Hides the hero heading and side nav until the intro animation takes over.
+    // Safety net: if anything goes wrong they appear after 8 seconds regardless.
+    document.documentElement.classList.add('intro-pending');
+    setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 8000);
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta property="og:url" content="https://bitto29.github.io/" />
   <meta property="og:type" content="website" />
@@ -84,7 +90,7 @@
       margin-bottom: 1rem;
     }
 
-    .hero h1 span {
+    .hero h1 > span:not(.ch) {
       color: var(--accent-color);
     }
 
@@ -914,6 +920,9 @@
       background: linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
       box-shadow: 0 0 10px rgba(255, 255, 255, 0.15), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
       pointer-events: none;
+      transform-origin: top;
+      transform: scaleY(var(--grow, 1)); /* the intro grows the line down, dot by dot */
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .dot-item {
@@ -962,37 +971,13 @@
       -webkit-backdrop-filter: blur(6px);
       backdrop-filter: blur(6px);
       box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 2px 10px rgba(0, 0, 0, 0.35);
-      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease, background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
     }
 
-    /* glass bubble: the current section */
-    .dot-item.active {
-      background: rgba(20, 20, 20, 0.4);
-      border-color: rgba(0, 255, 136, 0.4);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-      backdrop-filter: blur(14px) saturate(160%);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.22);
-    }
-
-    .dot-item.active .dot-label {
-      max-width: 120px;
-      /* equal breathing room: left edge of the bubble and gap before the dot */
-      padding-left: calc((var(--dn) - var(--dot)) / 2 + 2px);
-      padding-right: 6px;
-      opacity: 1;
-    }
-
-    .dot-item.active .dot {
-      transform: scale(1.2);
-      background: var(--accent-color);
-      border-color: rgba(255, 255, 255, 0.8);
-      box-shadow: 0 0 14px rgba(0, 255, 136, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.55);
-    }
-
-    /* hover preview: mouse only. On touch screens :hover sticks after a tap,
-       which left the old bubble open next to the new one. */
+    /* hover preview (mouse only): the section name pops out of the dot you point at.
+       On touch screens :hover sticks after a tap, so it is limited to real mice. */
     @media (hover: hover) and (pointer: fine) {
-      .dot-item:hover {
+      .dot-item:not(.active):hover {
         background: rgba(20, 20, 20, 0.4);
         border-color: rgba(255, 255, 255, 0.25);
         -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -1000,20 +985,92 @@
         box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.22);
       }
 
-      .dot-item:hover .dot-label {
+      .dot-item:not(.active):hover .dot-label {
         max-width: 120px;
         padding-left: calc((var(--dn) - var(--dot)) / 2 + 2px);
         padding-right: 6px;
         opacity: 1;
       }
 
-      .dot-item:hover .dot {
+      .dot-item:not(.active):hover .dot {
         transform: scale(1.15);
       }
+    }
 
-      .dot-item.active:hover .dot {
-        transform: scale(1.2);
-      }
+    /* the highlight: ONE green dot that travels along the line to the section you are in.
+       While it travels it is just a dot (stretching a little); when it arrives the name unfolds. */
+    .dot-thumb {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: var(--dn);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      pointer-events: none; /* clicks go through to the dot underneath */
+      opacity: 0;
+      transform: translateY(var(--ty, 0px));
+      transition: transform var(--dur, 500ms) cubic-bezier(0.55, 0, 0.25, 1), opacity 0.5s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .dot-thumb.placed {
+      opacity: 1;
+    }
+
+    .dot-thumb.open {
+      background: rgba(20, 20, 20, 0.4);
+      border-color: rgba(0, 255, 136, 0.4);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+
+    .thumb-label {
+      max-width: 0;
+      padding: 2px 0 0 0;
+      overflow: hidden;
+      white-space: nowrap;
+      opacity: 0;
+      color: var(--text-color);
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      transition: max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding-right 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease;
+    }
+
+    .dot-thumb.open .thumb-label {
+      max-width: 120px;
+      padding-left: calc((var(--dn) - var(--dot)) / 2 + 2px);
+      padding-right: 6px;
+      opacity: 1;
+      transition-duration: 0.4s, 0.4s, 0.4s, 0.3s;
+    }
+
+    .thumb-wrap {
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      width: calc(var(--dn) - 2px);
+      height: calc(var(--dn) - 2px);
+    }
+
+    .thumb-dot {
+      width: var(--dot);
+      height: var(--dot);
+      border-radius: 50%;
+      transform: scale(1.2);
+      background: var(--accent-color);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+    }
+
+    .dot-thumb.moving .thumb-dot {
+      transform: scale(1.05, 1.55); /* stretches like a drop sliding down the line */
     }
 
     /* keyboard focus */
@@ -1031,9 +1088,162 @@
         gap: 5px;
       }
 
-      .dot-label {
+      .dot-label,
+      .thumb-label {
         font-size: 0.9rem;
       }
+    }
+
+    /* ===== INTRO ANIMATION (falling dot -> typed heading -> side nav builds itself) ===== */
+    .intro-pending .hero h1,
+    .intro-pending .hero-intro p,
+    .intro-pending .hero-buttons-container,
+    .intro-pending .profile-picture,
+    .intro-pending .dot-nav {
+      visibility: hidden;
+    }
+
+    /* the nav dots + line start in their "not created yet" look, so when the intro takes over
+       there is nothing left to shrink away (that used to flash for a split second) */
+    .intro-pending .dot-item .dot {
+      transform: scale(0);
+      opacity: 0;
+      transition: none;
+    }
+
+    .intro-pending .dot-nav::before {
+      transform: scaleY(0);
+      transition: none;
+    }
+
+    /* every letter of the heading starts hidden (so the layout never jumps) and is switched on as it is "typed" */
+    .ch {
+      visibility: hidden;
+    }
+
+    .ch.on {
+      visibility: visible;
+      animation: chIn 0.22s ease-out;
+    }
+
+    @keyframes chIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* the dot that falls in: same glass look as the nav dots */
+    .intro-dot {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 1100;
+      border-radius: 50%;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 2px 10px rgba(0, 0, 0, 0.35);
+      will-change: transform;
+    }
+
+    /* turns green on its way to the nav, matching the active nav dot */
+    .intro-dot.go {
+      background: #00ff88;
+      border-color: rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+    }
+
+    /* nav dots that haven't been "created" yet */
+    .dot-item.pending {
+      pointer-events: none;
+    }
+
+    .dot-item.pending .dot {
+      transform: scale(0);
+      opacity: 0;
+    }
+
+    /* swap the travelling dot for the real Home dot without any pop */
+    .dot-item.snap .dot {
+      transition: none;
+    }
+
+    /* after a skipped intro the line finishes growing slowly and smoothly */
+    .dot-nav.settling::before {
+      transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* while the dot draws the nav, the line follows it exactly (no CSS easing) */
+    .dot-nav.building::before {
+      transition: none;
+    }
+
+    /* ring that pulses out where a nav dot is stamped */
+    .intro-ring {
+      position: fixed;
+      z-index: 1090;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+      animation: ringOut 0.6s ease-out forwards;
+    }
+
+    @keyframes ringOut {
+      from { transform: scale(0.4); opacity: 0.9; }
+      to { transform: scale(1.5); opacity: 0; }
+    }
+
+    /* browsers keep pages silent until a first tap, so offer it during the intro */
+    .intro-sound {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      z-index: 1200;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(20, 20, 20, 0.55);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.4s ease;
+    }
+
+    .intro-sound.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ===== GLOW + FOG TRAIL: the dot glows while it moves and leaves a soft green mist behind it ===== */
+    /* the tail: a short, soft, smoky glow that stays close behind a moving dot, like a small fireball */
+    .dot-tail {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 1050;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(200, 255, 230, 0.95) 0%, rgba(0, 255, 136, 0.7) 28%, rgba(0, 255, 136, 0.3) 52%, rgba(0, 255, 136, 0) 72%);
+      will-change: transform, opacity;
+    }
+
+    .intro-dot.moving {
+      box-shadow: 0 0 18px 5px rgba(0, 255, 136, 0.75), 0 0 44px 14px rgba(0, 255, 136, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    }
+
+    .intro-dot.go.moving {
+      box-shadow: 0 0 18px 5px rgba(0, 255, 136, 0.8), 0 0 42px 14px rgba(0, 255, 136, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+    }
+
+    .dot-thumb.moving .thumb-dot {
+      box-shadow: 0 0 20px 6px rgba(0, 255, 136, 0.85), 0 0 46px 14px rgba(0, 255, 136, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55);
     }
 
   </style>
@@ -1090,7 +1300,7 @@
           </div>
         </div>
       </div>
-      <div class="profile-picture" data-aos="fade-left">
+      <div class="profile-picture" data-aos="fade-up">
         <img src="profile pic.jpg" alt="Basit Iqbal Bitto" />
       </div>
     </div>
@@ -1436,6 +1646,189 @@
     let activeId = null;
     let ticking = false;
     let lockedId = null;
+    let introRunning = false; // true while the intro animation is building the nav
+
+    // ----- fireball tail: a short, soft, smoky glow that trails just behind a moving dot -----
+    // It has a fixed maximum length (about 3 dot-widths) and shrinks away when the dot slows down or stops,
+    // so it never leaves a long train behind.
+    const Tail = (function () {
+      const N = 12; // glow blobs that make up the tail
+      const els = [];
+      let target = null;
+      let rafId = 0;
+      let pts = []; // recent centres of the dot, newest first
+      let lenEff = 0; // current tail length (grows with speed)
+      let lastX = null;
+      let lastY = null;
+      let releasing = false;
+
+      function build() {
+        if (els.length) return;
+        for (let i = 0; i < N; i++) {
+          const e = document.createElement('div');
+          e.className = 'dot-tail';
+          document.body.appendChild(e);
+          els.push(e);
+        }
+      }
+
+      function frame(now) {
+        rafId = requestAnimationFrame(frame);
+        let x = lastX;
+        let y = lastY;
+        let size = 18;
+        let alive = false;
+        if (target && target.isConnected) {
+          const r = target.getBoundingClientRect();
+          if (r.width > 0) {
+            x = r.left + r.width / 2;
+            y = r.top + r.height / 2;
+            size = r.width;
+            alive = true;
+          }
+        }
+        const maxLen = size * 4.2;
+        let speed = 0;
+        if (alive) {
+          if (lastX !== null) speed = Math.hypot(x - lastX, y - lastY);
+          if (lastX === null || speed > 0.3) pts.unshift({ x: x, y: y });
+          lastX = x;
+          lastY = y;
+          // keep only the part of the path the tail can reach
+          let acc = 0;
+          for (let i = 1; i < pts.length; i++) {
+            acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+            if (acc > maxLen + 12) { pts.length = i + 1; break; }
+          }
+        }
+        const want = alive && !releasing ? Math.min(maxLen, speed * 9 + (speed > 0.6 ? 8 : 0)) : 0; // faster = longer, still = none
+        lenEff += (want - lenEff) * (want > lenEff ? 0.45 : 0.24);
+        const strength = lenEff / maxLen;
+
+        // the dot's position is read before it moves this frame, so look one step ahead: the tail then
+        // starts right at the dot instead of trailing a frame behind it
+        let path = pts;
+        if (alive && pts.length > 1) {
+          path = [{ x: pts[0].x + (pts[0].x - pts[1].x), y: pts[0].y + (pts[0].y - pts[1].y) }].concat(pts);
+        }
+
+        for (let i = 0; i < N; i++) {
+          const t = (i + 1) / N;
+          const el = els[i];
+          if (strength < 0.02 || !path.length) { el.style.opacity = '0'; continue; }
+          // the point on the dot's recent path that lies t * lenEff behind it
+          let remaining = t * lenEff;
+          let px = path[0].x;
+          let py = path[0].y;
+          for (let k = 1; k < path.length; k++) {
+            const seg = Math.hypot(path[k].x - path[k - 1].x, path[k].y - path[k - 1].y);
+            if (remaining <= seg || k === path.length - 1) {
+              const f = seg ? Math.min(1, remaining / seg) : 1;
+              px = path[k - 1].x + (path[k].x - path[k - 1].x) * f;
+              py = path[k - 1].y + (path[k].y - path[k - 1].y) * f;
+              break;
+            }
+            remaining -= seg;
+          }
+          // a little sideways wobble makes it flicker like smoke
+          const dx = path[0].x - px;
+          const dy = path[0].y - py;
+          const dl = Math.hypot(dx, dy) || 1;
+          const wob = Math.sin(now / 85 + i * 1.4) * (1.5 + 4 * t) * strength;
+          px += (-dy / dl) * wob;
+          py += (dx / dl) * wob;
+          const sc = (size / 40) * (1.75 - 1.0 * t) * (1 + 0.1 * Math.sin(now / 70 + i * 2));
+          el.style.transform = 'translate3d(' + (px - 20) + 'px,' + (py - 20) + 'px,0) scale(' + sc + ')';
+          el.style.opacity = String(Math.max(0, Math.min(1, strength * 1.25) * 0.9 * Math.pow(1 - t, 0.95)));
+        }
+
+        if (releasing && lenEff < 0.5) {
+          els.forEach((e) => { e.style.opacity = '0'; });
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+          pts = [];
+          lastX = null;
+          lastY = null;
+          target = null;
+        }
+      }
+
+      return {
+        follow: function (el) {
+          build();
+          target = el;
+          releasing = false;
+          pts = [];
+          lastX = null;
+          lastY = null;
+          if (!rafId) rafId = requestAnimationFrame(frame);
+        },
+        release: function () { releasing = true; }
+      };
+    })();
+
+    // ----- the highlight: ONE dot that travels along the line to the section you're in -----
+    const navEl = document.querySelector('.dot-nav');
+    const dotItemList = Array.from(dotItems);
+    const thumb = document.createElement('div');
+    thumb.className = 'dot-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    thumb.innerHTML = '<span class="thumb-label"></span><span class="thumb-wrap"><span class="thumb-dot"></span></span>';
+    navEl.appendChild(thumb);
+    const thumbLabel = thumb.querySelector('.thumb-label');
+    let thumbIdx = -1;
+    let thumbTimer = null;
+    const thumbDotEl = thumb.querySelector('.thumb-dot');
+
+    function rowTop(i) {
+      return dotItemList[i].getBoundingClientRect().top - navEl.getBoundingClientRect().top;
+    }
+
+    // jump straight to a row, no travelling (first appearance, window resize)
+    function placeThumb(idx) {
+      thumb.style.setProperty('--dur', '0ms');
+      thumb.style.setProperty('--ty', rowTop(idx) + 'px');
+      void thumb.offsetHeight; // flush, so the jump isn't animated
+      thumb.style.removeProperty('--dur');
+    }
+
+    function moveThumb(id) {
+      const idx = dotItemList.findIndex((it) => it.dataset.section === id);
+      if (idx < 0) return;
+      const text = dotItemList[idx].getAttribute('aria-label') || id;
+      clearTimeout(thumbTimer);
+
+      if (thumbIdx < 0) { // first time: appears in place with its name open
+        thumbIdx = idx;
+        thumbLabel.textContent = text;
+        placeThumb(idx);
+        thumb.classList.add('placed');
+        thumbTimer = setTimeout(() => thumb.classList.add('open'), 30);
+        return;
+      }
+
+      const steps = Math.abs(idx - thumbIdx);
+      thumbIdx = idx;
+      const dur = Math.min(980, 420 + steps * 125); // further away = a little longer
+      thumb.style.setProperty('--dur', dur + 'ms');
+      thumb.classList.remove('open'); // the name folds away, leaving just a dot...
+      thumb.classList.add('moving'); // ...which slides along the line (stretching a little)
+      thumb.style.setProperty('--ty', rowTop(idx) + 'px');
+
+      // fireball tail while it travels along the line
+      Tail.follow(thumbDotEl);
+
+      thumbTimer = setTimeout(() => { // arrived: the new name unfolds
+        Tail.release();
+        thumbLabel.textContent = text;
+        thumb.classList.remove('moving');
+        thumb.classList.add('open');
+      }, dur - 40);
+    }
+
+    window.addEventListener('resize', () => {
+      if (thumbIdx >= 0) placeThumb(thumbIdx);
+    });
 
     function setActive(id) {
       if (id === activeId) return;
@@ -1446,10 +1839,12 @@
         if (isActive) item.setAttribute('aria-current', 'true');
         else item.removeAttribute('aria-current');
       });
+      moveThumb(id);
     }
 
     function updateActiveSection() {
       ticking = false;
+      if (introRunning) return; // the intro decides what is lit while it runs
       // while a nav-click scroll is running, keep the bubble on the section you chose
       if (lockedId) {
         setActive(lockedId);
@@ -1594,6 +1989,583 @@
     platformsContainer.addEventListener('click', (e) => {
       e.stopPropagation();
     });
+
+    // ===== INTRO: a glass dot falls in, writes the text, brings the buttons + photo, then draws the side nav =====
+    (function () {
+      const root = document.documentElement;
+      const h1 = document.querySelector('.hero h1');
+      const sub = document.querySelector('.hero-intro p');
+      const heroText = document.querySelector('.hero-text');
+      const btnWraps = Array.from(document.querySelectorAll('.main-buttons > div'));
+      const pic = document.querySelector('.profile-picture');
+      const nav = document.querySelector('.dot-nav');
+      const items = Array.from(document.querySelectorAll('.dot-item'));
+
+      // no intro if the page is already scrolled down (e.g. a reload part-way down the page)
+      if (!h1 || !sub || !heroText || btnWraps.length < 2 || !pic || !nav || items.length < 2 || window.scrollY > 4) {
+        root.classList.remove('intro-pending');
+        return;
+      }
+
+      introRunning = true;
+
+      // PACE scales EVERY movement of the dot together (falling, typing, flying, drawing the nav).
+      // 1 = quick, 1.08 = relaxed (default), 1.5 = slow and dramatic.
+      const PACE = 1.08;
+
+      // the highlight dot was already placed at Home by the page-load check: take it away again,
+      // it should only appear when the travelling dot hands it over at the very end
+      clearTimeout(thumbTimer);
+      thumbIdx = -1;
+      thumb.classList.remove('placed', 'open', 'moving');
+
+      // ---------- sound (generated in the browser, no audio files) ----------
+      const Sound = (function () {
+        let ctx = null;
+        let master = null;
+        let noiseBuf = null;
+
+        function ensure() {
+          if (ctx) return ctx;
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+            master = ctx.createGain();
+            master.gain.value = 0.7;
+            master.connect(ctx.destination);
+            const len = ctx.sampleRate;
+            noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          } catch (e) {
+            ctx = null;
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          const c = ensure();
+          if (c && c.state === 'suspended') c.resume().catch(() => {});
+        }
+
+        // browsers only allow sound after a tap/click, so this is false on a first visit
+        function running() {
+          const c = ensure();
+          if (!c) return false;
+          if (c.state === 'suspended') c.resume().catch(() => {});
+          return c.state === 'running';
+        }
+
+        function tone(type, f0, f1, dur, gain, delay) {
+          if (!running()) return;
+          const t = ctx.currentTime + (delay || 0);
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f0, t);
+          if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g);
+          g.connect(master);
+          o.start(t);
+          o.stop(t + dur + 0.03);
+        }
+
+        function sweep(dur, f0, f1, gain) {
+          if (!running()) return;
+          const t = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.Q.value = 1.1;
+          filter.frequency.setValueAtTime(f0, t);
+          filter.frequency.exponentialRampToValueAtTime(f1, t + dur);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.35);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(master);
+          src.start(t);
+          src.stop(t + dur + 0.05);
+        }
+
+        const NOTES = [523.25, 659.25, 783.99, 1046.5]; // C E G C: the four nav dots play a little rising tune
+
+        return {
+          unlock: unlock,
+          running: running,
+          tick: function () { tone('square', 1300 + Math.random() * 500, 650, 0.03, 0.03); },
+          thud: function (s) { tone('sine', 170, 50, 0.17, 0.4 * s); },
+          whoosh: function (dur) { sweep(dur, 260, 2200, 0.09); },
+          swish: function () { sweep(0.3, 700, 3400, 0.07); },
+          rise: function () { tone('sine', 220, 700, 0.8, 0.06); },
+          pop: function (i) {
+            const f = NOTES[Math.min(i, NOTES.length - 1)];
+            tone('sine', f, f * 1.7, 0.11, 0.17);
+            tone('triangle', f * 2, f * 2, 0.2, 0.04);
+          },
+          chime: function () {
+            tone('sine', 880, 880, 1.1, 0.11);
+            tone('sine', 1318.5, 1318.5, 1.0, 0.07, 0.08);
+            tone('sine', 1760, 1760, 0.9, 0.05, 0.16);
+          }
+        };
+      })();
+
+      // ---------- text -> one hidden <span> per letter (layout stays put while it is "typed") ----------
+      function wrapChars(el) {
+        el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+        const list = [];
+        (function walk(node) {
+          Array.from(node.childNodes).forEach((child) => {
+            if (child.nodeType === 3) {
+              const frag = document.createDocumentFragment();
+              Array.from(child.textContent).forEach((c) => {
+                const span = document.createElement('span');
+                span.className = 'ch';
+                span.textContent = c;
+                frag.appendChild(span);
+                list.push(span);
+              });
+              child.replaceWith(frag);
+            } else if (child.nodeType === 1 && child.tagName !== 'BR') {
+              walk(child);
+            }
+          });
+        })(el);
+        return list;
+      }
+
+      // the hero's own scroll-in animations are replaced by the dot bringing things in
+      [heroText, sub, pic].concat(btnWraps).forEach((el) => el.removeAttribute('data-aos'));
+
+      const headChars = wrapChars(h1);
+      const subChars = wrapChars(sub);
+
+      // ---------- everything the dot will bring starts hidden ----------
+      const picRect = pic.getBoundingClientRect(); // its final spot, measured before it is moved down
+      // how far below its place the photo waits. On a phone (stacked layout) that is a short 160px. On a wide screen
+      // the photo sits mid-page, so it waits right at the bottom edge of the screen and is pulled up from there.
+      const stackedLayout = window.matchMedia('(max-width: 768px)').matches;
+      const picOffset = stackedLayout ? 160 : Math.max(160, window.innerHeight - picRect.top - 16);
+      pic.style.opacity = '0';
+      pic.style.transform = 'translateY(' + picOffset + 'px)';
+      btnWraps.forEach((w) => {
+        w.style.clipPath = 'inset(0 100% 0 0)';
+        const b = w.querySelector('button');
+        if (b) {
+          b.style.transition = 'none';
+          b.style.transform = 'translateX(-30px)';
+        }
+      });
+      items.forEach((item) => {
+        item.classList.add('pending');
+        item.classList.remove('active');
+        item.removeAttribute('aria-current');
+      });
+      activeId = null;
+      nav.style.setProperty('--grow', '0');
+      nav.classList.add('building');
+      root.classList.remove('intro-pending');
+
+      // ---------- the dot (same size and look as a nav dot) ----------
+      const size = parseFloat(getComputedStyle(items[0].querySelector('.dot')).width) || 20;
+      const dot = document.createElement('div');
+      dot.className = 'intro-dot';
+      dot.style.width = dot.style.height = size + 'px';
+      dot.style.transform = 'translate3d(-100px,-100px,0)'; // parked off-screen until it starts to fall
+      document.body.appendChild(dot);
+      Tail.follow(dot); // the fireball tail follows the dot for the whole intro
+
+      const COLOR_FADE = 'background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease';
+      let curX = 0;
+      let curY = -size * 2;
+      let penScale = 1; // the dot shrinks a little to write the small subtitle text
+
+      let hasPlaced = false;
+      let glowTimer = null;
+
+      // x / y are the dot's centre, in viewport pixels
+      function place(x, y, sx, sy, dur) {
+        // glow while it moves (the tail is drawn by Tail, which watches the dot)
+        if (hasPlaced && Math.hypot(x - curX, y - curY) > 0.6) {
+          dot.classList.add('moving');
+          clearTimeout(glowTimer);
+          glowTimer = setTimeout(() => dot.classList.remove('moving'), 260);
+        }
+        hasPlaced = true;
+        curX = x;
+        curY = y;
+        dot.style.transition = dur ? 'transform ' + dur * PACE + 'ms cubic-bezier(0.22, 0.8, 0.3, 1), ' + COLOR_FADE : COLOR_FADE;
+        dot.style.transform = 'translate3d(' + (x - size / 2) + 'px,' + (y - size / 2) + 'px,0) scale(' + ((sx || 1) * penScale) + ',' + ((sy || 1) * penScale) + ')';
+      }
+
+      // where the dot sits when letter k of a list is the next one to be typed (k === list.length: after the last letter)
+      function cursorFor(list, k, scale) {
+        const r = list[Math.min(k, list.length - 1)].getBoundingClientRect();
+        const s = size * scale;
+        return {
+          x: (k < list.length ? r.left : r.right) + 5 * scale + s / 2,
+          y: r.top + r.height * 0.8 - s / 2 // rests on the baseline, like a full stop
+        };
+      }
+
+      // where the dot lands: in the middle of the first letter ("H"), sitting on its bottom (the baseline)
+      function landPos() {
+        const r = headChars[0].getBoundingClientRect();
+        return {
+          x: r.left + r.width / 2,
+          y: r.top + r.height * 0.8 - size / 2
+        };
+      }
+
+      // ---------- timing helpers that can be cut short ----------
+      let skipped = false;
+      const waiters = new Set();
+
+      function wait(ms) {
+        return new Promise((resolve) => {
+          if (skipped) return resolve();
+          const done = () => { clearTimeout(timer); waiters.delete(done); resolve(); };
+          const timer = setTimeout(done, ms * PACE);
+          waiters.add(done);
+        });
+      }
+
+      function tween(ms, fn) {
+        const total = ms * PACE;
+        return new Promise((resolve) => {
+          const t0 = performance.now();
+          (function frame(now) {
+            if (skipped) return resolve();
+            const t = Math.min(1, (now - t0) / total);
+            fn(t);
+            if (t < 1) requestAnimationFrame(frame);
+            else resolve();
+          })(t0);
+        });
+      }
+
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+      // arc from where the dot is now to a (live) target
+      function flyTo(getTarget, ms, scaleTo, arc) {
+        const x0 = curX;
+        const y0 = curY;
+        const s0 = penScale;
+        Sound.whoosh((ms * PACE) / 1000);
+        return tween(ms, (t) => {
+          const e = easeInOutCubic(t);
+          const tg = getTarget();
+          const cx = (x0 + tg.x) / 2;
+          const cy = Math.min(y0, tg.y) - arc;
+          const x = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * cx + e * e * tg.x;
+          const y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * cy + e * e * tg.y;
+          penScale = s0 + (scaleTo - s0) * e;
+          place(x, y, 1, 1, 0);
+        });
+      }
+
+      // a ring that pulses out where a nav dot is "stamped"
+      function ring(x, y) {
+        const r = document.createElement('div');
+        r.className = 'intro-ring';
+        r.style.width = r.style.height = size * 2 + 'px';
+        r.style.left = x - size + 'px';
+        r.style.top = y - size + 'px';
+        document.body.appendChild(r);
+        setTimeout(() => r.remove(), 700);
+      }
+
+      // ---------- 1. falls from the top of the screen and bounces to rest ----------
+      function fall() {
+        return new Promise((resolve) => {
+          const g = 1500 / (PACE * PACE); // px/s²
+          let y = -size - 10;
+          let v = 0;
+          let squash = 0;
+          let last = performance.now();
+          (function frame(now) {
+            if (skipped) return resolve();
+            const dt = Math.min(0.032, (now - last) / 1000);
+            last = now;
+            const target = landPos(); // measured live, in case the layout is still settling
+            v += g * dt;
+            y += v * dt;
+            if (y >= target.y) {
+              y = target.y;
+              Sound.thud(Math.min(1, (v * PACE) / 1000));
+              if (v < 230 / PACE) { // too slow to bounce again: it has landed
+                place(target.x, y, 1, 1, 0);
+                return resolve();
+              }
+              v = -v * 0.36;
+              squash = 1;
+            }
+            squash = Math.max(0, squash - (dt * 6) / PACE);
+            place(target.x, y, 1 + 0.28 * squash, 1 - 0.28 * squash, 0);
+            requestAnimationFrame(frame);
+          })(last);
+        });
+      }
+
+      // ---------- 2. "writes" a piece of text, letter by letter ----------
+      async function typeList(list, base, jitter, scale, tickEvery) {
+        penScale = scale;
+        for (let i = 0; i < list.length; i++) {
+          if (skipped) return;
+          list[i].classList.add('on');
+          const next = cursorFor(list, i + 1, scale);
+          const newLine = Math.abs(next.y - curY) > size * scale;
+          place(next.x, next.y, 1, 1, newLine ? 240 : base + 30);
+          if (list[i].textContent.trim() && i % tickEvery === 0) Sound.tick();
+          let pause = base + Math.random() * jitter;
+          if (list[i].textContent === ',') pause += 110;
+          if (newLine) pause += 150;
+          await wait(pause);
+        }
+      }
+
+      // ---------- 3. goes to the left of the buttons and sweeps them in ----------
+      async function bringButtons() {
+        for (let i = 0; i < btnWraps.length; i++) {
+          if (skipped) return;
+          const wrap = btnWraps[i];
+          const btn = wrap.querySelector('button');
+          const r = wrap.getBoundingClientRect();
+          const midY = r.top + r.height / 2;
+          await flyTo(() => ({ x: r.left + size / 2 + 2, y: midY }), i === 0 ? 520 : 320, 1, i === 0 ? 70 : 40);
+          if (skipped) return;
+          Sound.swish();
+          await tween(400, (t) => {
+            const e = easeInOutCubic(t);
+            wrap.style.clipPath = 'inset(0 ' + (1 - e) * 100 + '% 0 0)'; // the button is wiped in behind the dot
+            if (btn) btn.style.transform = 'translateX(' + (-30 * (1 - e)) + 'px)';
+            place(r.left + e * r.width + size / 2 + 2, midY, 1, 1, 0);
+          });
+          wrap.style.clipPath = '';
+          if (btn) btn.style.transform = '';
+          await wait(60);
+        }
+      }
+
+      // ---------- 4. grabs the top of the photo and pulls it up into place ----------
+      async function bringPicture() {
+        if (skipped) return;
+        const cx = picRect.left + picRect.width / 2;
+        const top = picRect.top;
+        const clampY = (y) => Math.min(window.innerHeight - size, Math.max(size, y));
+        // the photo waits lower down, so the dot goes to the top edge of that lowered position
+        await flyTo(() => ({ x: cx, y: clampY(top + picOffset) }), 480, 1, 80);
+        if (skipped) return;
+        Sound.rise();
+        await tween(820, (t) => {
+          const e = easeOutCubic(t);
+          const off = picOffset * (1 - e);
+          pic.style.transform = 'translateY(' + off + 'px)';
+          pic.style.opacity = String(Math.min(1, e * 2.5)); // it appears as soon as the dot has hold of it
+          place(cx, clampY(top + off), 1, 1, 0); // the dot stays on the top edge and drags it up
+        });
+        Sound.thud(0.45);
+      }
+
+      // ---------- 5. flies to the nav and draws it: a dot, then the line to the next dot, and so on ----------
+      function navCenter(k) {
+        const r = items[k].querySelector('.dot-wrap').getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+
+      function stamp(k) {
+        const c = navCenter(k);
+        items[k].classList.add('snap'); // appears instantly, right under the travelling dot
+        items[k].classList.remove('pending');
+        requestAnimationFrame(() => items[k].classList.remove('snap'));
+        ring(c.x, c.y);
+        Sound.pop(k);
+      }
+
+      async function buildNav() {
+        if (skipped) return;
+        const last = items.length - 1;
+        await flyTo(() => navCenter(0), 650, 1, 110);
+        for (let k = 0; k <= last; k++) {
+          if (skipped) return;
+          if (k > 0) {
+            const from = navCenter(k - 1);
+            const to = navCenter(k);
+            Sound.swish();
+            await tween(340, (t) => {
+              const e = easeInOutCubic(t);
+              const y = from.y + (to.y - from.y) * e;
+              place(from.x, y, 1, 1, 0);
+              const a = navCenter(0).y;
+              const b = navCenter(last).y;
+              nav.style.setProperty('--grow', String(Math.max(0, Math.min(1, (y - a) / (b - a)))));
+            });
+          }
+          if (skipped) return;
+          stamp(k);
+          await wait(k === last ? 200 : 120);
+        }
+        if (skipped) return;
+        // the dot rides back up the line to Home, turning green: it becomes the highlight
+        dot.classList.add('go');
+        Sound.whoosh(0.55);
+        const from = navCenter(last);
+        const to = navCenter(0);
+        await tween(580, (t) => {
+          const e = easeInOutCubic(t);
+          penScale = 1 + 0.2 * e; // grows to the size of the highlight dot
+          place(from.x, from.y + (to.y - from.y) * e, 1, 1, 0);
+        });
+        Sound.chime();
+      }
+
+      // ---------- leaving the intro (finished or skipped) ----------
+      // If it was cut short (scroll, tap, key) the dot stops and everything that has not appeared yet
+      // eases in, one thing after another, instead of snapping into place.
+      function finish() {
+        const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+
+        // the dot (and any ring) fades away; at a normal ending it sits on the highlight, so this is a cross-fade
+        document.querySelectorAll('.intro-ring').forEach((r) => r.remove());
+        Tail.release();
+        if (dot.parentNode) {
+          dot.style.transition = 'opacity 0.5s ease';
+          dot.style.opacity = '0';
+          setTimeout(() => dot.remove(), 560);
+        }
+
+        // text: letters that were not typed yet fade in as a soft wave
+        let n = 0;
+        headChars.concat(subChars).forEach((c) => {
+          if (!c.classList.contains('on')) {
+            c.style.animation = 'chIn 0.7s ease-out ' + Math.min(450, n * 8) + 'ms both';
+            c.classList.add('on');
+            n++;
+          }
+        });
+
+        // photo: glides up to its place while fading in
+        pic.style.transition = 'opacity 0.9s ease 0.15s, transform 0.9s ' + EASE + ' 0.15s';
+        pic.style.opacity = '1';
+        pic.style.transform = 'none';
+
+        // buttons: whatever is not fully shown yet is wiped in and faded in, one after the other
+        btnWraps.forEach((w, i) => {
+          const b = w.querySelector('button');
+          const delay = (0.1 + i * 0.14).toFixed(2) + 's';
+          if (w.style.clipPath) {
+            if (w.style.clipPath.indexOf('100%') !== -1) w.style.opacity = '0'; // not started: fade it up from nothing
+            void w.offsetHeight;
+            w.style.transition = 'clip-path 0.8s ' + EASE + ' ' + delay + ', opacity 0.8s ease ' + delay;
+            w.style.clipPath = 'inset(0 0 0 0)';
+            w.style.opacity = '1';
+          }
+          if (b) {
+            b.style.transition = 'transform 0.8s ' + EASE + ' ' + delay;
+            b.style.transform = 'translateX(0)';
+          }
+        });
+
+        // nav: the line finishes growing, and the missing dots pop in one after another
+        nav.classList.remove('building'); // gives the line its CSS easing back
+        nav.classList.add('settling'); // ...a slower one
+        void nav.offsetHeight;
+        nav.style.setProperty('--grow', '1');
+        let k = 0;
+        items.forEach((item) => {
+          item.classList.remove('snap');
+          if (item.classList.contains('pending')) {
+            setTimeout(() => item.classList.remove('pending'), 150 + k * 140);
+            k++;
+          }
+        });
+
+        // hand over to the normal page state: the highlight appears on the section you are in
+        introRunning = false;
+        activeId = null;
+        updateActiveSection();
+        SKIP_EVENTS.forEach((evt) => window.removeEventListener(evt, skipIntro));
+        if (soundBtn) {
+          soundBtn.classList.add('hide');
+          setTimeout(() => soundBtn.remove(), 500);
+        }
+
+        // once the fades are done, remove the temporary inline styles so the page is exactly as normal
+        setTimeout(() => {
+          pic.style.transition = '';
+          pic.style.opacity = '';
+          pic.style.transform = '';
+          btnWraps.forEach((w) => {
+            w.style.transition = '';
+            w.style.clipPath = '';
+            w.style.opacity = '';
+            const b = w.querySelector('button');
+            if (b) {
+              b.style.transition = '';
+              b.style.transform = '';
+            }
+          });
+          nav.classList.remove('settling');
+          nav.style.removeProperty('--grow');
+        }, 1900);
+      }
+
+      // ---------- "Tap for sound": browsers keep pages silent until the visitor taps or clicks once ----------
+      let soundBtn = null;
+      if (!Sound.running()) {
+        soundBtn = document.createElement('button');
+        soundBtn.type = 'button';
+        soundBtn.className = 'intro-sound';
+        soundBtn.textContent = '\uD83D\uDD08 Tap for sound';
+        soundBtn.addEventListener('click', () => {
+          Sound.unlock();
+          soundBtn.classList.add('hide');
+          setTimeout(() => soundBtn.remove(), 500);
+        });
+        document.body.appendChild(soundBtn);
+      }
+
+      // touching, scrolling or pressing a key skips straight to the finished state
+      const SKIP_EVENTS = ['wheel', 'touchstart', 'keydown', 'mousedown', 'scroll'];
+      function skipIntro(e) {
+        if (e && e.target && e.target.closest && e.target.closest('.intro-sound')) return; // the sound button doesn't skip
+        if (skipped) return;
+        skipped = true;
+        Array.from(waiters).forEach((done) => done());
+      }
+      SKIP_EVENTS.forEach((evt) => window.addEventListener(evt, skipIntro, { passive: true }));
+
+      (async function run() {
+        await wait(250);
+        if (!skipped) await fall();
+        if (!skipped) await wait(160);
+        if (!skipped) await typeList(headChars, 38, 13, 1, 1);
+        if (!skipped) {
+          penScale = 0.55; // a smaller dot for the smaller subtitle text
+          const p = cursorFor(subChars, 0, 0.55);
+          Sound.whoosh(0.3);
+          place(p.x, p.y, 1, 1, 380);
+          await wait(420);
+        }
+        if (!skipped) await typeList(subChars, 23, 8, 0.55, 2);
+        if (!skipped) await wait(150);
+        if (!skipped) {
+          await bringButtons();
+          await bringPicture();
+          await buildNav();
+        }
+        finish();
+      })();
+    })();
   </script>
 
   <!-- Chatbase Script -->
@@ -1630,5 +2602,5 @@
     })();
   </script>
 </body>
-  
-</html>
+
+</html> 
