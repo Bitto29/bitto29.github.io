@@ -7,25 +7,25 @@ import CleanCSS from "clean-css";
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
 
+// Keep the output difficult to read without rewriting JavaScript control flow.
+// The previous aggressive preset could break complex animation/API code and
+// made the browser do unnecessary work on every page load.
 const JS_OPTIONS = {
   compact: true,
-  controlFlowFlattening: true,
-  controlFlowFlatteningThreshold: 0.3,
-  deadCodeInjection: true,
-  deadCodeInjectionThreshold: 0.08,
+  controlFlowFlattening: false,
+  deadCodeInjection: false,
   stringArray: true,
   stringArrayEncoding: ["base64"],
   stringArrayRotate: true,
   stringArrayShuffle: true,
-  stringArrayThreshold: 0.8,
-  splitStrings: true,
-  splitStringsChunkLength: 8,
+  stringArrayThreshold: 0.55,
+  splitStrings: false,
   simplify: true,
-  selfDefending: true,
-  transformObjectKeys: true,
+  selfDefending: false,
+  transformObjectKeys: false,
   renameGlobals: false,
   identifierNamesGenerator: "hexadecimal",
-  numbersToExpressions: true,
+  numbersToExpressions: false,
   unicodeEscapeSequence: false
 };
 
@@ -54,11 +54,11 @@ function obfuscateJavaScript(code, label = "JavaScript") {
 }
 
 function obfuscateInlineScripts(html) {
-  return html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (tag, attrs, code) => {
-    if (/\bsrc\s*=/i.test(attrs) || /\bdata-no-obfuscate\b/i.test(attrs) || !code.trim()) return tag;
+  return html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi, (tag, attrs, code) => {
+    if (/\\bsrc\\s*=/i.test(attrs) || /\\bdata-no-obfuscate\\b/i.test(attrs) || !code.trim()) return tag;
 
-    const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1] || "";
-    const isJavaScript = !type || /^(text|application)\/(javascript|ecmascript)$|^module$/i.test(type);
+    const type = (attrs.match(/\\btype\\s*=\\s*["']?([^"'\\s>]+)/i) || [])[1] || "";
+    const isJavaScript = !type || /^(text|application)\\/(javascript|ecmascript)$|^module$/i.test(type);
     if (!isJavaScript) return tag;
 
     return tag.replace(code, obfuscateJavaScript(code, "inline script"));
@@ -70,7 +70,7 @@ async function processFile(source, destination) {
 
   if ([".js", ".mjs", ".cjs"].includes(extension)) {
     const code = await readFile(source, "utf8");
-    const withoutSourceMap = code.replace(/\n?\/\/[#@] sourceMappingURL=.*?\s*$/gm, "");
+    const withoutSourceMap = code.replace(/\\n?\\/\\/[#@] sourceMappingURL=.*?\\s*$/gm, "");
     await writeFile(destination, obfuscateJavaScript(withoutSourceMap, path.relative(ROOT, source)), "utf8");
     return;
   }
@@ -119,4 +119,4 @@ await mkdir(DIST, { recursive: true });
 await copyAndProtect(ROOT, DIST);
 await writeFile(path.join(DIST, ".nojekyll"), "", "utf8");
 
-console.log("Protected build complete: HTML minified, inline and local JavaScript obfuscated, CSS minified, assets copied.");
+console.log("Protected build complete: HTML minified, inline and local JavaScript safely obfuscated, CSS minified, assets copied.");
