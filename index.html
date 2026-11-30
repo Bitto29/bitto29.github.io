@@ -2072,8 +2072,8 @@
       introRunning = true;
 
       // PACE scales EVERY movement of the dot together (falling, typing, flying, drawing the nav).
-      // 1 = quick, 1.08 = relaxed (default), 1.5 = slow and dramatic.
-      const PACE = 1.08;
+      // Just above 1 keeps the motion smooth while making the full intro a little quicker.
+      const PACE = 1.02;
 
       // the highlight dot was already placed at Home by the page-load check: take it away again,
       // it should only appear when the travelling dot hands it over at the very end
