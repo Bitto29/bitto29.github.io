@@ -2219,15 +2219,24 @@
       activeId = null;
       nav.style.setProperty('--grow', '0');
       nav.classList.add('building');
-      root.classList.remove('intro-pending');
 
       // ---------- the dot (same size and look as a nav dot) ----------
       const size = parseFloat(getComputedStyle(items[0].querySelector('.dot')).width) || 20;
       const dot = document.createElement('div');
       dot.className = 'intro-dot';
       dot.style.width = dot.style.height = size + 'px';
-      dot.style.transform = 'translate3d(-100px,-100px,0)'; // parked off-screen until it starts to fall
+
+      // Measure the first "H" while the intro is still hidden and position the dot
+      // before inserting it into the page. This prevents a one-frame flash at (0, 0)
+      // or around the screen centre before the first falling frame corrects its X.
+      const firstLetterRect = headChars[0].getBoundingClientRect();
+      const initialX = firstLetterRect.left + firstLetterRect.width / 2;
+      const initialY = -size - 10;
+      dot.style.transform = 'translate3d(' + (initialX - size / 2) + 'px,' + (initialY - size / 2) + 'px,0)';
       document.body.appendChild(dot);
+
+      // Reveal the hero only after the dot already has its correct starting position.
+      root.classList.remove('intro-pending');
       Tail.follow(dot); // the fireball tail follows the dot for the whole intro
 
       const COLOR_FADE = 'background-color 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease';
