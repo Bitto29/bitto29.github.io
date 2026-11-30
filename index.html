@@ -94,6 +94,21 @@
       color: var(--accent-color);
     }
 
+    /* The HTML minifier can trim the source whitespace before the hidden mobile <br>.
+       Keep a deliberate gap before the name on desktop. */
+    @media (min-width: 769px) {
+      .hero h1 > span:not(.ch) {
+        margin-left: 0.16em;
+      }
+    }
+
+    /* Give the heading/name and profile photo a little more breathing room on desktop. */
+    @media (min-width: 1101px) {
+      .hero-content {
+        gap: 6rem;
+      }
+    }
+
     /* line break after "Hi, I'm" is only used on phones / tablets */
     .mobile-br {
       display: none;
