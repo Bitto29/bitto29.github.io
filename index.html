@@ -102,10 +102,10 @@
       }
     }
 
-    /* Give the heading/name and profile photo a little more breathing room on desktop. */
+    /* Keep a comfortable gap between the text/buttons and profile photo on desktop. */
     @media (min-width: 1101px) {
       .hero-content {
-        gap: 6rem;
+        gap: 7.5rem;
       }
     }
 
@@ -2634,7 +2634,8 @@
           place(p.x, p.y, 1, 1, 380);
           await wait(420);
         }
-        if (!skipped) await typeList(subChars, 23, 8, 0.55, 2);
+        // Slightly quicker subtitle writing while keeping its letter-by-letter effect.
+        if (!skipped) await typeList(subChars, 20, 6, 0.55, 2);
         if (!skipped) await wait(150);
         if (!skipped) {
           await bringButtons();
